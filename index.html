@@ -20,7 +20,7 @@ h1,h2,h3{font-family:'Fredoka',system-ui,sans-serif;margin:0}
 .tabs{display:flex;gap:6px;overflow:auto;padding:6px;background:#f1f5f9;border-radius:14px;margin-bottom:14px}
 .tabs button{flex:1;min-width:max-content;border:0;background:transparent;padding:10px 12px;border-radius:10px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer}
 .tabs button.on{background:var(--p);color:#fff}
-input,select,button{font:inherit}
+input,select,button,textarea{font:inherit}
 input,select{width:100%;border:1.5px solid #cbd5e1;border-radius:12px;padding:10px 12px;background:#fff;min-height:44px}
 label{display:block;font-weight:800;font-size:14px;margin:8px 0 4px}
 .btn{border:0;border-radius:12px;padding:10px 14px;min-height:44px;font-weight:800;cursor:pointer;background:#ede9fe;color:var(--p)}
@@ -29,6 +29,7 @@ label{display:block;font-weight:800;font-size:14px;margin:8px 0 4px}
 .btn.ghost{background:#f1f5f9;color:var(--ink)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .msg{min-height:22px;font-weight:800;margin:6px 0}
 .msg.err{color:#b91c1c}
 .hint{color:var(--muted);font-size:14px;margin:6px 0 0}
@@ -40,7 +41,31 @@ label{display:block;font-weight:800;font-size:14px;margin:8px 0 4px}
 .s-a{background:#16a34a}.s-b{background:#2563eb}.s-c{background:#f59e0b}.s-d{background:#dc2626}
 table{width:100%;border-collapse:collapse}
 th,td{padding:8px;text-align:left;border-top:1px solid var(--line)}
-@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+.stat{font-family:'Fredoka',sans-serif;font-size:34px;font-weight:700;color:var(--p)}
+.pano{padding:14px 16px;border-radius:16px;color:#fff;margin-bottom:14px;background:linear-gradient(115deg,#1e3a8a,#6d28d9);transition:opacity .4s}
+.pano.hol{background:linear-gradient(115deg,#9a3412,#ea580c)}
+.pano.key{background:linear-gradient(115deg,#047857,#10b981)}
+.pano-d{display:block;font-weight:800;opacity:.9}
+.pano-w{display:block;font-family:'Fredoka',sans-serif;font-size:20px;font-weight:700}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc button{min-height:48px;border:0;border-radius:12px;font-size:20px;font-weight:800;background:#eaf0ff;color:#172b44;cursor:pointer}
+.calc .op{background:#fde7d7;color:#9a3412}
+.calc .eq{background:var(--p);color:#fff}
+.calc .wide{grid-column:span 2}
+.calc-out{background:#172b44;color:#fff;border-radius:12px;padding:12px;text-align:right;font-size:28px;margin-bottom:10px;overflow:auto}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.links a{display:block;padding:14px;border-radius:14px;background:#f8fafc;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:800}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .wd{text-align:center;font-weight:800;color:var(--muted);font-size:13px;padding:6px 0}
+.day{border:1px solid transparent;border-radius:10px;min-height:44px;background:#f5f8fc;font-weight:800;cursor:pointer}
+.day.sel{background:var(--p);color:#fff}
+.day.today{border-color:var(--p)}
+.day.ev::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#f59e0b;margin:2px auto 0}
+.day.off-hol{background:#fde7d7}.day.off-key{background:#dcf5e8}.day.off-info{background:#e5ecff}
+.sc-wrap{overflow-x:auto}
+.sc{min-width:720px}
+.sc input{min-width:96px;min-height:40px}
+@media(max-width:600px){.grid2,.grid3,.links{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -65,13 +90,45 @@ th,td{padding:8px;text-align:left;border-top:1px solid var(--line)}
 
  <div id="app" hidden>
   <nav class="tabs" id="tabs">
-   <button data-v="students" class="on">Öğrenciler</button>
+   <button data-v="genel" class="on">Genel Bakış</button>
+   <button data-v="students">Öğrenciler</button>
    <button data-v="yoklama">Yoklama</button>
    <button data-v="notlar">Notlar</button>
+   <button data-v="program">Ders Programı</button>
+   <button data-v="takvim">Takvim</button>
   </nav>
   <p id="msg" class="msg"></p>
 
-  <section id="v-students">
+  <section id="v-genel">
+   <div class="grid3">
+    <div class="card"><div class="muted">Toplam öğrenci</div><div class="stat" id="st-students">0</div></div>
+    <div class="card"><div class="muted">Aktif kayıt</div><div class="stat" id="st-active">0</div></div>
+    <div class="card"><div class="muted">Takvim etkinliği</div><div class="stat" id="st-events">0</div></div>
+   </div>
+   <div class="pano" id="pano"><span class="pano-d" id="pano-d"></span><span class="pano-w" id="pano-w"></span></div>
+   <div class="grid2">
+    <div class="card">
+     <h3>Yaklaşan etkinlikler</h3>
+     <div id="ov-events" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+     <h3>🧮 Hesap makinesi</h3>
+     <div class="calc-out" id="calc-out">0</div>
+     <div class="calc" id="calc-keys"></div>
+    </div>
+   </div>
+   <div class="card">
+    <h3>Bağlantılar</h3>
+    <div class="links" style="margin-top:10px">
+     <a href="https://www.turkiye.gov.tr/" target="_blank" rel="noopener noreferrer">e-Devlet Kapısı</a>
+     <a href="https://mebbis.meb.gov.tr/" target="_blank" rel="noopener noreferrer">MEBBİS</a>
+     <a href="https://www.eba.gov.tr/" target="_blank" rel="noopener noreferrer">EBA</a>
+     <a href="https://zoom.us/" target="_blank" rel="noopener noreferrer">Zoom</a>
+    </div>
+   </div>
+  </section>
+
+  <section id="v-students" hidden>
    <div class="card">
     <h3>Öğrenci ekle / düzenle</h3>
     <form id="s-form">
@@ -121,6 +178,41 @@ th,td{padding:8px;text-align:left;border-top:1px solid var(--line)}
    </div>
    <div class="card"><div id="n-list"></div></div>
   </section>
+
+  <section id="v-program" hidden>
+   <div class="card">
+    <h3>Haftalık ders programı</h3>
+    <p class="hint">Hücreye ders adını yaz, çıkınca otomatik kaydedilir.</p>
+    <div class="sc-wrap" style="margin-top:10px">
+     <table class="sc">
+      <thead><tr><th>Ders saati</th><th>Pazartesi</th><th>Salı</th><th>Çarşamba</th><th>Perşembe</th><th>Cuma</th><th>Cumartesi</th><th>Pazar</th></tr></thead>
+      <tbody id="sc-body"></tbody>
+     </table>
+    </div>
+   </div>
+  </section>
+
+  <section id="v-takvim" hidden>
+   <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+     <button class="btn ghost" id="cal-prev" type="button" aria-label="Önceki ay">‹</button>
+     <h3 id="cal-title" style="text-transform:capitalize"></h3>
+     <button class="btn ghost" id="cal-next" type="button" aria-label="Sonraki ay">›</button>
+    </div>
+    <div class="cal" id="cal-grid"></div>
+   </div>
+   <div class="card">
+    <h3 id="cal-day-title"></h3>
+    <p id="cal-official" class="hint"></p>
+    <div id="cal-day-list" style="margin-top:8px"></div>
+    <form id="ev-form" class="grid2" style="margin-top:12px">
+     <div><label for="ev-name">Etkinlik adı</label><input id="ev-name" required maxlength="80" placeholder="Örn. Veli toplantısı"></div>
+     <div><label for="ev-date">Tarih</label><input id="ev-date" type="date" required></div>
+     <div><label for="ev-type">Tür</label><select id="ev-type"><option>Etkinlik</option><option>Önemli tarih</option></select></div>
+     <div style="align-self:end"><button class="btn primary" type="submit">Takvime ekle</button></div>
+    </form>
+   </div>
+  </section>
  </div>
 </div>
 
@@ -131,21 +223,38 @@ const sb=supabase.createClient(SB_URL,SB_KEY);
 
 const LESSONS=['Türkçe','Matematik','Fen Bilimleri','Sosyal Bilgiler','İngilizce','Din Kültürü ve Ahlak Bilgisi','Görsel Sanatlar','Müzik','Beden Eğitimi ve Oyun','Trafik Güvenliği','İnsan Hakları, Vatandaşlık ve Demokrasi'];
 const YK=[['Geldi','g','✅'],['Gelmedi','x','❌'],['Mazeretli','m','📝'],['Geç geldi','l','🕒']];
+const DAYS=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+const OFF=[
+ ['2026-09-01','2026-09-01','Öğretmenlerin mesleki çalışmaları başlar','info'],
+ ['2026-09-07','2026-09-11','Okula uyum eğitimleri','info'],
+ ['2026-09-14','2026-09-14','Birinci dönem başlar','key'],
+ ['2026-11-16','2026-11-20','Birinci ara tatil','hol'],
+ ['2027-01-22','2027-01-22','Birinci dönem sona erer (karne günü)','key'],
+ ['2027-01-25','2027-02-05','Yarıyıl tatili','hol'],
+ ['2027-02-08','2027-02-08','İkinci dönem başlar','key'],
+ ['2027-03-08','2027-03-12','İkinci ara tatil','hol'],
+ ['2027-06-25','2027-06-25','Eğitim öğretim yılı sona erer, yaz tatili başlar','key'],
+ ['2027-06-28','2027-06-30','Öğretmenlerin yıl sonu çalışmaları','info']
+];
 
-let students=[],attendance=[],grades=[],editId=null;
+let students=[],attendance=[],grades=[],events=[],sched={},editId=null;
+let calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calSel='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const note=(t,err=false)=>{const el=$('msg');el.textContent=t;el.className='msg'+(err?' err':'')};
 const fmt=v=>v==null?'—':Number(v).toFixed(1).replace('.',',');
 const scoreCls=n=>n>=85?'s-a':n>=70?'s-b':n>=50?'s-c':'s-d';
+const dateLabel=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d))};
+const offText=(a,b)=>a===b?dateLabel(a):dateLabel(a)+' – '+dateLabel(b);
 
 /* ---- Giriş ---- */
 function showAuth(){$('auth').hidden=false;$('app').hidden=true;$('logout').hidden=true}
 async function enter(){
  $('auth').hidden=true;$('app').hidden=false;$('logout').hidden=false;
- $('y-date').value=iso(new Date());$('n-date').value=iso(new Date());$('s-date').value=iso(new Date());
- await loadAll();showTab('students');
+ const t=iso(new Date());
+ $('y-date').value=t;$('n-date').value=t;$('s-date').value=t;$('ev-date').value=t;calSel=t;
+ await loadAll();showTab('genel');
 }
 $('login-form').addEventListener('submit',async e=>{
  e.preventDefault();$('auth-msg').textContent='';
@@ -153,29 +262,73 @@ $('login-form').addEventListener('submit',async e=>{
  if(error){$('auth-msg').textContent='Giriş yapılamadı: e-posta ya da şifre hatalı olabilir.';return}
  $('pw').value='';await enter();
 });
-$('logout').addEventListener('click',async()=>{await sb.auth.signOut();students=[];attendance=[];grades=[];showAuth()});
+$('logout').addEventListener('click',async()=>{await sb.auth.signOut();students=[];attendance=[];grades=[];events=[];sched={};showAuth()});
 
 /* ---- Veri ---- */
 async function loadAll(){
- const [s,a,g]=await Promise.all([
+ const [s,a,g,e,p]=await Promise.all([
   sb.from('students').select('*').order('name'),
   sb.from('attendance').select('*'),
-  sb.from('grades').select('*').order('event_date',{ascending:false})
+  sb.from('grades').select('*').order('event_date',{ascending:false}),
+  sb.from('events').select('*').order('event_date'),
+  sb.from('schedule').select('*')
  ]);
- const err=s.error||a.error||g.error;
+ const err=s.error||a.error||g.error||e.error||p.error;
  if(err){note('Veriler yüklenemedi: '+err.message,true);return}
- students=s.data||[];attendance=a.data||[];grades=g.data||[];
+ students=s.data||[];attendance=a.data||[];grades=g.data||[];events=e.data||[];
+ sched={};(p.data||[]).forEach(r=>{sched[r.day_idx+'_'+r.hour_idx]=r.text});
  renderAll();
 }
 
 /* ---- Sekmeler ---- */
 function showTab(v){
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
- ['students','yoklama','notlar'].forEach(x=>{$('v-'+x).hidden=x!==v});
+ ['genel','students','yoklama','notlar','program','takvim'].forEach(x=>{$('v-'+x).hidden=x!==v});
  renderAll();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.v)));
-function renderAll(){renderStudents();renderYoklama();renderNotlar()}
+function renderAll(){renderOverview();renderStudents();renderYoklama();renderNotlar();renderSchedule();renderCal()}
+
+/* ---- Genel bakış ---- */
+function renderOverview(){
+ $('st-students').textContent=students.length;
+ $('st-active').textContent=students.filter(s=>s.enrollment_status==='Aktif').length;
+ $('st-events').textContent=events.length;
+ const t=iso(new Date());
+ const up=events.filter(e=>e.event_date>=t).slice(0,5);
+ $('ov-events').innerHTML=up.length?up.map(e=>`<div class="row"><div><strong>${esc(e.name)}</strong><div class="muted">${esc(dateLabel(e.event_date))} · ${esc(e.event_type)}</div></div></div>`).join(''):'<p class="muted">Yaklaşan etkinlik yok.</p>';
+}
+let panoI=0;
+function showPano(){
+ const [a,b,t,k]=OFF[panoI];
+ const el=$('pano');el.className='pano '+k;
+ $('pano-d').textContent='2026-2027 Resmî Çalışma Takvimi · '+offText(a,b);
+ $('pano-w').textContent=t;
+}
+setInterval(()=>{panoI=(panoI+1)%OFF.length;showPano()},4500);
+showPano();
+
+/* ---- Hesap makinesi ---- */
+let calc={cur:'0',prev:null,op:null,fresh:true};
+function cCompute(){
+ const a=calc.prev,b=parseFloat(calc.cur);let r;
+ if(calc.op==='+')r=a+b;else if(calc.op==='−')r=a-b;else if(calc.op==='×')r=a*b;else r=b===0?NaN:a/b;
+ return isFinite(r)?String(+r.toPrecision(12)):'Hata';
+}
+function cPress(k){
+ const c=calc;
+ if(/^\d$/.test(k)){if(c.fresh||c.cur==='0'){c.cur=k;c.fresh=false}else if(c.cur.length<14)c.cur+=k}
+ else if(k===','){if(c.fresh){c.cur='0.';c.fresh=false}else if(!c.cur.includes('.'))c.cur+='.'}
+ else if(k==='C'){calc={cur:'0',prev:null,op:null,fresh:true}}
+ else if(k==='⌫'){if(!c.fresh)c.cur=c.cur.length>1?c.cur.slice(0,-1):'0'}
+ else if(k==='='){if(c.op){c.cur=cCompute()}c.prev=null;c.op=null;c.fresh=true}
+ else{if(c.op&&!c.fresh)c.cur=cCompute();c.prev=parseFloat(c.cur);c.op=k;c.fresh=true}
+ $('calc-out').textContent=calc.cur.replace('.',',');
+}
+$('calc-keys').innerHTML=['C','⌫','÷','×','7','8','9','−','4','5','6','+','1','2','3','=']
+ .map(k=>`<button type="button" class="${/[÷×−+]/.test(k)?'op':(k==='='?'eq':'')}" data-k="${k}">${k}</button>`).join('')
+ +'<button type="button" class="wide" data-k="0">0</button><button type="button" data-k=",">,</button>';
+$('calc-keys').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)cPress(b.dataset.k)});
 
 /* ---- Öğrenciler ---- */
 function renderStudents(){
@@ -214,9 +367,7 @@ $('s-form').addEventListener('submit',async e=>{
   father_name:$('s-fn').value.trim()||null,
   father_phone:$('s-fp').value.trim()||null
  };
- const res=editId
-  ?await sb.from('students').update(row).eq('id',editId)
-  :await sb.from('students').insert(row);
+ const res=editId?await sb.from('students').update(row).eq('id',editId):await sb.from('students').insert(row);
  if(res.error){note('Kaydedilemedi: '+res.error.message,true);return}
  note(editId?'Öğrenci güncellendi.':'Öğrenci eklendi.');
  resetStudentForm();await loadAll();
@@ -231,8 +382,7 @@ $('s-list').addEventListener('click',async e=>{
   $('s-mn').value=s.mother_name||'';$('s-mp').value=s.mother_phone||'';
   $('s-fn').value=s.father_name||'';$('s-fp').value=s.father_phone||'';
   $('s-submit').textContent='Güncelle';$('s-cancel').hidden=false;
-  window.scrollTo({top:0,behavior:'smooth'});
-  return;
+  window.scrollTo({top:0,behavior:'smooth'});return;
  }
  if(b.dataset.act==='del'){
   if(!confirm(s.name+' silinsin mi? Yoklama ve notları da silinir.'))return;
@@ -270,12 +420,11 @@ function renderNotlar(){
  $('n-student').innerHTML=students.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
  if(keep)$('n-student').value=keep;
  if(!$('n-lesson').options.length)$('n-lesson').innerHTML=LESSONS.map(l=>`<option>${esc(l)}</option>`).join('');
- if(!$('n-date').value)$('n-date').value=iso(new Date());
  const names=Object.fromEntries(students.map(s=>[s.id,s.name]));
  $('n-list').innerHTML=grades.length?`<table>
   <thead><tr><th>Tarih</th><th>Öğrenci</th><th>Ders</th><th>Tür</th><th>Puan</th><th></th></tr></thead>
   <tbody>${grades.map(g=>`<tr>
-   <td>${esc(g.event_date)}</td>
+   <td>${esc(dateLabel(g.event_date))}</td>
    <td>${esc(names[g.student_id]||'(silinmiş öğrenci)')}</td>
    <td>${esc(g.lesson)}</td>
    <td>${esc(g.exam_type)}</td>
@@ -287,13 +436,7 @@ $('n-form').addEventListener('submit',async e=>{
  e.preventDefault();
  const score=Number($('n-score').value);
  if(!(score>=0&&score<=100)){note('Puan 0 ile 100 arasında olmalı.',true);return}
- const r=await sb.from('grades').insert({
-  student_id:$('n-student').value,
-  lesson:$('n-lesson').value,
-  exam_type:$('n-type').value,
-  score:score,
-  event_date:$('n-date').value
- });
+ const r=await sb.from('grades').insert({student_id:$('n-student').value,lesson:$('n-lesson').value,exam_type:$('n-type').value,score:score,event_date:$('n-date').value});
  if(r.error){note('Not kaydedilemedi: '+r.error.message,true);return}
  $('n-score').value='';note('Not kaydedildi.');await loadAll();
 });
@@ -301,6 +444,61 @@ $('n-list').addEventListener('click',async e=>{
  const b=e.target.closest('[data-gd]');if(!b)return;
  if(!confirm('Bu not silinsin mi?'))return;
  const r=await sb.from('grades').delete().eq('id',b.dataset.gd);
+ if(r.error){note('Silinemedi: '+r.error.message,true);return}
+ await loadAll();
+});
+
+/* ---- Ders programı ---- */
+function renderSchedule(){
+ if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#sc-body'))return;
+ $('sc-body').innerHTML=Array.from({length:6},(_,h)=>`<tr><th>${h+1}. Ders</th>${DAYS.map((d,di)=>`<td><input data-d="${di}" data-h="${h}" value="${esc(sched[di+'_'+h]||'')}" maxlength="60" aria-label="${d}, ${h+1}. ders"></td>`).join('')}</tr>`).join('');
+}
+$('sc-body').addEventListener('change',async e=>{
+ const i=e.target;if(!i.matches('input[data-d]'))return;
+ const di=+i.dataset.d,h=+i.dataset.h,text=i.value.trim();
+ const r=text
+  ?await sb.from('schedule').upsert({day_idx:di,hour_idx:h,text:text},{onConflict:'owner_id,day_idx,hour_idx'})
+  :await sb.from('schedule').delete().eq('day_idx',di).eq('hour_idx',h);
+ if(r.error){note('Program kaydedilemedi: '+r.error.message,true);return}
+ sched[di+'_'+h]=text;
+});
+
+/* ---- Takvim ---- */
+function renderCal(){
+ const y=calMonth.getFullYear(),m=calMonth.getMonth();
+ $('cal-title').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric'}).format(calMonth);
+ const off=(new Date(y,m,1).getDay()+6)%7,cnt=new Date(y,m+1,0).getDate(),td=iso(new Date());
+ let h=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(d=>`<div class="wd">${d}</div>`).join('');
+ for(let i=0;i<off;i++)h+='<div></div>';
+ for(let d=1;d<=cnt;d++){
+  const s=iso(new Date(y,m,d)),hasEv=events.some(x=>x.event_date===s),o=OFF.find(x=>s>=x[0]&&s<=x[1]);
+  h+=`<button class="day ${s===calSel?'sel':''} ${s===td?'today':''} ${hasEv?'ev':''} ${o?'off-'+o[3]:''}" data-date="${s}">${d}</button>`;
+ }
+ $('cal-grid').innerHTML=h;
+ renderCalDay();
+}
+function renderCalDay(){
+ if(!calSel)return;
+ $('cal-day-title').textContent=dateLabel(calSel);
+ const o=OFF.find(x=>calSel>=x[0]&&calSel<=x[1]);
+ $('cal-official').textContent=o?'📌 Resmî takvim: '+o[2]:'';
+ const list=events.filter(x=>x.event_date===calSel);
+ $('cal-day-list').innerHTML=list.length?list.map(x=>`<div class="row"><div><strong>${esc(x.name)}</strong><div class="muted">${esc(x.event_type)}</div></div><button class="btn danger" data-ev="${esc(x.id)}">Sil</button></div>`).join(''):'<p class="muted">Bu tarihte etkinlik yok.</p>';
+ $('ev-date').value=calSel;
+}
+$('cal-grid').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(!b)return;calSel=b.dataset.date;renderCal()});
+$('cal-prev').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()-1,1);renderCal()});
+$('cal-next').addEventListener('click',()=>{calMonth=new Date(calMonth.getFullYear(),calMonth.getMonth()+1,1);renderCal()});
+$('ev-form').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const r=await sb.from('events').insert({name:$('ev-name').value.trim(),event_date:$('ev-date').value,event_type:$('ev-type').value});
+ if(r.error){note('Etkinlik eklenemedi: '+r.error.message,true);return}
+ $('ev-name').value='';note('Etkinlik takvime eklendi.');await loadAll();
+});
+$('cal-day-list').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-ev]');if(!b)return;
+ if(!confirm('Bu etkinlik silinsin mi?'))return;
+ const r=await sb.from('events').delete().eq('id',b.dataset.ev);
  if(r.error){note('Silinemedi: '+r.error.message,true);return}
  await loadAll();
 });
