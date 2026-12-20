@@ -109,8 +109,8 @@ th,td{padding:8px;text-align:left;border-top:1px solid var(--line)}
  <div id="auth" class="card" hidden>
   <h2>Giriş</h2>
   <form id="login-form">
-   <label for="em">E-posta</label>
-   <input id="em" type="email" required autocomplete="username">
+   <label for="em">Kullanıcı adı</label>
+   <input id="em" type="text" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
    <label for="pw">Şifre</label>
    <input id="pw" type="password" required autocomplete="current-password">
    <div style="margin-top:12px"><button class="btn primary" type="submit">Giriş yap</button></div>
@@ -342,6 +342,15 @@ const scoreCls=n=>n>=85?'s-a':n>=70?'s-b':n>=50?'s-c':'s-d';
 const dateLabel=s=>{const [y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric'}).format(new Date(y,m-1,d))};
 const offText=(a,b)=>a===b?dateLabel(a):dateLabel(a)+' – '+dateLabel(b);
 
+/* ---- Giriş: kullanıcı adı yeterli (arka planda kullaniciadi@okul-takip.local olur) ---- */
+const LOGIN_DOMAIN='@okul-takip.local';
+function loginEmail(u){
+ const t=String(u||'').trim();
+ if(t.includes('@'))return t.toLowerCase();
+ const x=t.toLocaleLowerCase('tr-TR').replace(/i̇/g,'i').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ş/g,'s').replace(/ü/g,'u').replace(/\s+/g,'');
+ if(!x||!/^[a-z0-9._-]+$/.test(x))return null;
+ return x+LOGIN_DOMAIN;
+}
 /* ---- Giriş ---- */
 function showAuth(){$('auth').hidden=false;$('app').hidden=true;$('logout').hidden=true}
 async function enter(){
@@ -354,7 +363,8 @@ async function enter(){
 }
 $('login-form').addEventListener('submit',async e=>{
  e.preventDefault();$('auth-msg').textContent='';
- const {error}=await sb.auth.signInWithPassword({email:$('em').value.trim(),password:$('pw').value});
+ const email=loginEmail($('em').value);if(!email){$('auth-msg').textContent='Kullanıcı adında yalnızca harf, rakam, nokta, tire ve alt çizgi kullan.';return}
+ const {error}=await sb.auth.signInWithPassword({email:email,password:$('pw').value});
  if(error){$('auth-msg').textContent='Giriş yapılamadı: e-posta ya da şifre hatalı olabilir.';return}
  $('pw').value='';await enter();
 });
