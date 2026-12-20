@@ -237,7 +237,7 @@ const OFF=[
  ['2027-06-28','2027-06-30','Öğretmenlerin yıl sonu çalışmaları','info']
 ];
 
-let students=[],attendance=[],grades=[],events=[],sched={},editId=null;
+let me=null,students=[],attendance=[],grades=[],events=[],sched={},editId=null;
 let calMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1),calSel='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -252,6 +252,7 @@ const offText=(a,b)=>a===b?dateLabel(a):dateLabel(a)+' – '+dateLabel(b);
 function showAuth(){$('auth').hidden=false;$('app').hidden=true;$('logout').hidden=true}
 async function enter(){
  $('auth').hidden=true;$('app').hidden=false;$('logout').hidden=false;
+ const {data:u}=await sb.auth.getUser();me=u&&u.user?u.user.id:null;
  const t=iso(new Date());
  $('y-date').value=t;$('n-date').value=t;$('s-date').value=t;$('ev-date').value=t;calSel=t;
  await loadAll();showTab('genel');
@@ -457,7 +458,7 @@ $('sc-body').addEventListener('change',async e=>{
  const i=e.target;if(!i.matches('input[data-d]'))return;
  const di=+i.dataset.d,h=+i.dataset.h,text=i.value.trim();
  const r=text
-  ?await sb.from('schedule').upsert({day_idx:di,hour_idx:h,text:text},{onConflict:'owner_id,day_idx,hour_idx'})
+  ?await sb.from('schedule').upsert({owner_id:me,day_idx:di,hour_idx:h,text:text},{onConflict:'owner_id,day_idx,hour_idx'})
   :await sb.from('schedule').delete().eq('day_idx',di).eq('hour_idx',h);
  if(r.error){note('Program kaydedilemedi: '+r.error.message,true);return}
  sched[di+'_'+h]=text;
