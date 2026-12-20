@@ -89,6 +89,13 @@ th,td{padding:8px;text-align:left;border-top:1px solid var(--line)}
 .rp-table td{padding:6px;border-top:1px solid var(--line)}
 .adm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 @media print{body *{visibility:hidden}#rp-preview,#rp-preview *{visibility:visible}#rp-preview{position:absolute;left:0;top:0;width:100%;box-shadow:none;border:0}.tabs,#logout,.top{display:none!important}}
+.tab-tools{display:flex;gap:8px;justify-content:flex-end;margin-bottom:6px}
+.tabs{display:flex;gap:6px;overflow:auto;padding:6px;background:#f1f5f9;border-radius:14px;margin-bottom:14px;align-items:center}
+.tab-item{display:flex;align-items:center;gap:2px;flex:0 0 auto}
+.tab-main{border:0;background:transparent;padding:10px 12px;border-radius:10px;font:inherit;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap}
+.tab-main.on{background:var(--p);color:#fff}
+.tab-item.editing{background:#fff;border:1px dashed #a78bfa;border-radius:12px;padding:2px}
+.tab-mv{border:1px solid #cbd5e1;background:#fff;border-radius:8px;min-width:32px;min-height:32px;font-size:13px;cursor:pointer;flex:0 0 auto}
 @media(max-width:600px){.grid2,.grid3,.links{grid-template-columns:1fr}}
 </style>
 </head>
@@ -113,20 +120,8 @@ th,td{padding:8px;text-align:left;border-top:1px solid var(--line)}
  </div>
 
  <div id="app" hidden>
-  <nav class="tabs" id="tabs">
-   <button data-v="genel" class="on">Genel Bakış</button>
-   <button data-v="students">Öğrenciler</button>
-   <button data-v="yoklama">Yoklama</button>
-   <button data-v="notlar">Notlar</button>
-   <button data-v="program">Ders Programı</button>
-   <button data-v="takvim">Takvim</button>
-   <button data-v="aktar">Aktarım</button>
-   <button data-v="kitap">Kitap Takibi</button>
-   <button data-v="kazanim">Kazanımlar</button>
-   <button data-v="rapor">Raporlar</button>
-   <button data-v="kayit">Kayıt İşlemleri</button>
-   <button data-v="admin" id="tab-admin" hidden>Yönetici</button>
-  </nav>
+  <div class="tab-tools"><button class="btn ghost" id="tab-reset" type="button" hidden>Varsayılana dön</button><button class="btn ghost" id="tab-edit" type="button">↔ Sekmeleri sırala</button></div>
+  <nav class="tabs" id="tabs"></nav>
   <p id="msg" class="msg"></p>
 
   <section id="v-genel">
@@ -354,7 +349,7 @@ async function enter(){
  const {data:u}=await sb.auth.getUser();me=u&&u.user?u.user.id:null;
  const t=iso(new Date());
  $('y-date').value=t;$('n-date').value=t;$('s-date').value=t;$('ev-date').value=t;calSel=t;
- const pr=await sb.from('profiles').select('role').eq('id',me).maybeSingle();isAdmin=!!(pr.data&&pr.data.role==='admin');$('tab-admin').hidden=!isAdmin;
+ const pr=await sb.from('profiles').select('role').eq('id',me).maybeSingle();isAdmin=!!(pr.data&&pr.data.role==='admin');renderTabs();
  await loadAll();showTab('genel');
 }
 $('login-form').addEventListener('submit',async e=>{
@@ -386,13 +381,14 @@ async function loadAll(){
 }
 
 /* ---- Sekmeler ---- */
-function showTab(v){
+let curTab='genel';
+function showTab(v){curTab=v;
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
  ['genel','students','yoklama','notlar','program','takvim','aktar','kitap','kazanim','rapor','kayit','admin'].forEach(x=>{$('v-'+x).hidden=x!==v});
  if(v==='admin')renderAdminList();
  renderAll();
 }
-document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.v)));
+
 function renderAll(){renderOverview();renderStudents();renderYoklama();renderNotlar();renderSchedule();renderCal();renderKitap();renderKazanim();renderRapor()}
 
 /* ---- Genel bakış ---- */
@@ -905,6 +901,48 @@ async function adminView(uid,name){
  }).join('');
  $('adm-view').innerHTML=`<h3>${esc(name||'Öğretmen')} · öğrenci özeti</h3><div class="sc-wrap" style="margin-top:8px"><table><thead><tr><th>Öğrenci</th><th>No</th><th>Not ort.</th><th>Gelmedi</th><th>Mazeretli</th><th>Geç</th></tr></thead><tbody>${rows||'<tr><td colspan="6">Öğrenci yok.</td></tr>'}</tbody></table></div>`;
 }
+
+/* ---- Sekme sıralaması (öğretmen değiştirebilir) ---- */
+const TAB_DEFAULT=['genel','students','program','takvim','yoklama','notlar','kitap','kazanim','rapor','kayit','aktar','admin'];
+const TAB_LABEL={genel:'Genel Bakış',students:'Öğrenciler',program:'Ders Programı',takvim:'Takvim',yoklama:'Yoklama',notlar:'Notlar',kitap:'Kitap Takibi',kazanim:'Kazanımlar',rapor:'Raporlar',kayit:'Kayıt İşlemleri',aktar:'Aktarım',admin:'Yönetici'};
+let tabEdit=false;
+function tabOrder(){
+ try{
+  const a=JSON.parse(localStorage.getItem('okul_tabs_'+me)||'null');
+  if(Array.isArray(a)){
+   const ok=a.filter(k=>TAB_DEFAULT.includes(k));
+   TAB_DEFAULT.forEach(k=>{if(!ok.includes(k))ok.push(k)});
+   return ok;
+  }
+ }catch(e){}
+ return TAB_DEFAULT.slice();
+}
+function visibleTabs(){return tabOrder().filter(k=>k!=='admin'||isAdmin)}
+function saveTabOrder(a){localStorage.setItem('okul_tabs_'+me,JSON.stringify(a))}
+function renderTabs(){
+ const vis=visibleTabs();
+ $('tabs').innerHTML=vis.map((k,i)=>`<span class="tab-item${tabEdit?' editing':''}">`
+  +(tabEdit&&i>0?`<button class="tab-mv" type="button" data-mv="${k}" data-dir="-1" aria-label="${TAB_LABEL[k]} sola taşı">◀</button>`:'')
+  +`<button class="tab-main${k===curTab?' on':''}" type="button" data-v="${k}">${TAB_LABEL[k]}</button>`
+  +(tabEdit&&i<vis.length-1?`<button class="tab-mv" type="button" data-mv="${k}" data-dir="1" aria-label="${TAB_LABEL[k]} sağa taşı">▶</button>`:'')
+  +`</span>`).join('');
+ $('tab-edit').textContent=tabEdit?'✔ Bitti':'↔ Sekmeleri sırala';
+ $('tab-reset').hidden=!tabEdit;
+}
+$('tabs').addEventListener('click',e=>{
+ const mv=e.target.closest('.tab-mv');
+ if(mv){
+  const vis=visibleTabs(),i=vis.indexOf(mv.dataset.mv),j=i+(+mv.dataset.dir);
+  if(i<0||j<0||j>=vis.length)return;
+  const full=tabOrder(),ia=full.indexOf(vis[i]),ib=full.indexOf(vis[j]);
+  [full[ia],full[ib]]=[full[ib],full[ia]];
+  saveTabOrder(full);renderTabs();return;
+ }
+ const b=e.target.closest('.tab-main');
+ if(b&&!tabEdit)showTab(b.dataset.v);
+});
+$('tab-edit').addEventListener('click',()=>{tabEdit=!tabEdit;renderTabs()});
+$('tab-reset').addEventListener('click',()=>{saveTabOrder(TAB_DEFAULT.slice());renderTabs()});
 
 /* ---- Başlangıç ---- */
 (async()=>{
